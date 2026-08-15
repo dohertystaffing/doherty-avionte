@@ -98,7 +98,9 @@ var FOOTER_PARA = 'Doherty Staffing Solutions offers our valued contract employe
 /* ===== helpers ===== */
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;'); }
 function norm(s){ return (s||'').replace(/ /g,' ').replace(/\s+/g,' ').trim(); }
-function lower(s){ return norm(s).toLowerCase(); }
+/* detection-only normalization: fold curly quotes/apostrophes to straight so headings
+   like "What You’ll Do" (curly apostrophe) still match. Values keep their original typography. */
+function lower(s){ return norm(s).toLowerCase().replace(/[‘’‛]/g,"'").replace(/[“”]/g,'"'); }
 var DIV  = function(inner){ return '<div ' + S_DIV + '>' + inner + '</div>'; };
 var BR   = function(){ return '<div ' + S_DIV + '><br ' + S_BR + '></div>'; };
 var HR   = function(){ return '<hr ' + S_HR + '>'; };
@@ -125,7 +127,7 @@ function isHeading(text, key){
 
 /* blocks: [{text, isList}] from the open Word document */
 function parseBlocks(blocks){
-  var d = { jobTitle:'', location:'', compensation:'', schedule:'', about:[], doBullets:[], bringBullets:[], ready:[], warnings:[] };
+  var d = { jobTitle:'', location:'', compensation:'', schedule:'', jobType:'', about:[], doBullets:[], bringBullets:[], ready:[], warnings:[] };
   var state = 'header', i, b, t, v;
   for(i=0;i<blocks.length;i++){
     b = blocks[i];
@@ -140,7 +142,7 @@ function parseBlocks(blocks){
     if(!d.location && (v=fieldValue(t,'Location'))!==null){ d.location=v; continue; }
     if(!d.compensation && (v=fieldValue(t,'Compensation'))!==null){ d.compensation=v; continue; }
     if(!d.schedule && (v=fieldValue(t,'Schedule'))!==null){ d.schedule=v; continue; }
-    if(isHeading(t,'jobtype')){ state='header'; continue; }
+    if(!d.jobType && (v=fieldValue(t,'Job Type'))!==null){ d.jobType=v; state='header'; continue; }
     if(isHeading(t,'about')){ state='about'; continue; }
     if(isHeading(t,'apply')){ if(state==='about'){ state='postabout'; } continue; }
     if(isHeading(t,'do')){ state='do'; continue; }
@@ -174,13 +176,14 @@ function build(d){
   var loc = d.location ? esc(d.location) : '[City, ST]';
   var comp = d.compensation ? esc(d.compensation) : '[Pay Rate/Range] - Weekly pay!';
   var sch = d.schedule ? esc(d.schedule) : '[Schedule]';
+  var jtype = d.jobType ? esc(d.jobType) : 'Temporary/Contract';
   var p = [];
   p.push('<div ' + S_ROOT + '>'); p.push('<div ' + S_ROOT + '>');
   p.push('<div ' + S_DIV + '><strong>Job Title:</strong> ' + jt + '</div>'); p.push(BR());
   p.push('<div ' + S_DIV + '><strong>Location:&nbsp;</strong>' + loc + '</div>'); p.push(BR());
   p.push('<div ' + S_DIV + '><strong>Compensation:&nbsp;</strong>' + comp + '</div>'); p.push(BR());
   p.push('<div ' + S_DIV + '><strong>Schedule:&nbsp;</strong>' + sch + '</div>'); p.push(BR());
-  p.push('<div ' + S_DIV + '><strong>Job Type:</strong> Temporary/Contract</div>');
+  p.push('<div ' + S_DIV + '><strong>Job Type:</strong> ' + jtype + '</div>');
   p.push(HR());
   p.push(HEAD('About the Opportunity')); p.push(BR());
   for(var a=0;a<d.about.length;a++){ p.push(DIV(d.about[a])); }
@@ -226,6 +229,7 @@ function renderFields(d){
   h += row('Location', d.location || 'not found', d.location?'':'miss');
   h += row('Compensation', d.compensation || 'not found', d.compensation?'':'miss');
   h += row('Schedule', d.schedule || 'not found', d.schedule?'':'miss');
+  h += row('Job Type', d.jobType || 'Temporary/Contract (default)', '');
   h += row('About paragraphs', d.about.length || '0', d.about.length?'count':'miss');
   h += row('"Do" bullets', d.doBullets.length || '0', d.doBullets.length?'count':'miss');
   h += row('"Bring" bullets', d.bringBullets.length || '0', d.bringBullets.length?'count':'miss');
