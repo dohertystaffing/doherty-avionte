@@ -117,19 +117,28 @@ var FIELD_LABELS = {
 /* Section headings. First match by "line starts with" wins. */
 var HEAD_SYN = {
   about: ['about the opportunity','about the role','about the position','about this role','about'],
-  do:    ["what you'll do","what you will do",'responsibilities','key responsibilities','job duties','duties','essential duties','essential job functions','essential functions',"what you'll be doing",'day-to-day responsibilities'],
+  do:    ["what you'll do","what you will do",'responsibilities','key responsibilities','job duties','duties',"what you'll be doing",'day-to-day responsibilities'],
   bring: ["what you need to bring","what you'll bring","what you will bring",'requirements','requirements & qualifications','qualifications','required qualifications','minimum qualifications','what we require',"what we're looking for"],
   ready: ['ready to apply','how to apply','to apply']
 };
 function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
-/* Strip a known label prefix (with optional : - – —) and return the value, or null. */
+/* Strip a known label prefix (label may be followed by :, -, or underscore fill-ins) and return the value. */
 function fieldValue(text, labels){
-  var t = norm(text), i, re, val;
+  var t = norm(text), i, re, m, val;
   for(i=0;i<labels.length;i++){
-    re = new RegExp('^' + escRe(labels[i]) + '\\s*[:\\-–—]?\\s+', 'i');
-    if(re.test(t)){ val = t.replace(re,'').trim(); if(val){ return val; } }
+    re = new RegExp('^' + escRe(labels[i]) + '(?![a-z])', 'i');   // label at start, not part of a longer word
+    m = t.match(re);
+    if(m){ val = t.slice(m[0].length).replace(/^[\s:_\-–—]+/,'').trim(); if(val){ return val; } }
   }
   return null;
+}
+/* a plausible unlabelled job-title line: short, not a URL/email/boilerplate */
+function looksLikeTitle(t){
+  if(!t || t.length>80) return false;
+  if(/^(https?:|www\.|mailto:)/i.test(t)) return false;
+  if(t.indexOf('@')>-1 || t.indexOf('©')>-1) return false;
+  if(/confidential|all rights reserved/i.test(t)) return false;
+  return true;
 }
 function isHeading(text, key){
   var t = lower(text), syn, i;
@@ -183,7 +192,7 @@ function parseBlocks(blocks){
     else if(state==='bring'){ d.bringBullets.push(esc(t)); }
     else if(state==='about'){ d.about.push(esc(t)); }
     else if(state==='ready'){ d.ready.push(esc(t)); }
-    else if(state==='header' && !titleFallback){ titleFallback = t; }  // unlabelled first line = job title
+    else if(state==='header' && !titleFallback && looksLikeTitle(t)){ titleFallback = t; }  // unlabelled first line = job title
   }
   // if no explicit "Job Title:" label, use the first plain line at the top
   if(!d.jobTitle && titleFallback){ d.jobTitle = titleFallback; }
