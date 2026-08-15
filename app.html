@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doherty Avionté Converter</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root{
+    --navy:#002569; --red:#B32317; --gray:#B3BCC0; --ink:#242B33;
+    --muted:#5F6A72; --panel:#F2F4F7; --white:#FFFFFF; --radius:10px;
+    --font:"Avenir Next","Avenir","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--font);color:var(--ink);background:var(--white);line-height:1.5;font-size:14px}
+  .pane{display:flex;flex-direction:column;min-height:100%;padding:14px 14px 18px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .brand img{height:30px;width:auto}
+  h1{font-size:16px;color:var(--navy);font-weight:700;margin:0}
+  .lead{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .btn{appearance:none;border:0;border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600;
+    cursor:pointer;color:#fff;background:var(--navy);font-family:inherit;transition:.15s;width:100%}
+  .btn:hover{filter:brightness(1.09)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.primary{background:var(--red)}
+  .btn.ghost{background:transparent;color:var(--navy);border:1px solid var(--gray)}
+  .btn + .btn{margin-top:8px}
+  .row{display:flex;gap:8px}
+  .row .btn{width:auto;flex:1}
+  .status{margin:12px 0 0;font-size:12.5px;padding:9px 11px;border-radius:8px;display:none}
+  .status.show{display:block}
+  .status.ok{background:var(--panel);color:var(--navy);border:1px solid #cdd8ea;font-weight:600}
+  .status.err{background:#fbecea;color:var(--red);border:1px solid #efc3bd}
+  .section{font-size:11px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;
+    font-weight:700;margin:16px 0 8px}
+  .fields{display:grid;grid-template-columns:1fr;gap:6px;font-size:12.5px;background:var(--panel);
+    border-radius:8px;padding:11px 12px}
+  .fields .f{display:flex;justify-content:space-between;gap:10px}
+  .fields .f .k{color:var(--muted)}
+  .fields .f .v{color:var(--ink);text-align:right;font-weight:600}
+  .fields .f .v.count{color:var(--navy)}
+  .fields .f .v.miss{color:var(--red);font-weight:600}
+  textarea{width:100%;min-height:150px;background:var(--panel);color:#20304a;border:1px solid #dce2ea;
+    border-radius:8px;padding:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;line-height:1.45;resize:vertical;white-space:pre;overflow:auto;margin-top:8px}
+  .hidden{display:none}
+  .foot{margin-top:auto;padding-top:16px;color:var(--muted);font-size:10.5px;text-align:center}
+  .foot .tag{letter-spacing:.12em;text-transform:uppercase}
+  code.k{background:var(--panel);padding:1px 5px;border-radius:4px;color:var(--navy);font-size:11px}
+</style>
+</head>
+<body>
+<div class="pane">
+  <div class="brand">
+    <img id="brandLogo" alt="Doherty Staffing Solutions">
+    <h1>Avionté Converter</h1>
+  </div>
+  <p class="lead">Turns the job posting open in this document into Avionté-ready HTML.</p>
+
+  <button id="convertBtn" class="btn">Convert this document</button>
+
+  <div id="status" class="status"></div>
+
+  <div id="results" class="hidden">
+    <div class="section">What was found</div>
+    <div id="fields" class="fields"></div>
+
+    <div class="section">Avionté HTML</div>
+    <div class="row">
+      <button id="copyBtn" class="btn primary" style="flex:2">Copy HTML</button>
+      <button id="toggleBtn" class="btn ghost">Show code</button>
+    </div>
+    <textarea id="output" class="hidden" readonly spellcheck="false"></textarea>
+    <p class="lead" style="margin-top:10px">Paste into Avionté's source-code / <code class="k">&lt;/&gt;</code> view, then save.</p>
+  </div>
+
+  <div class="foot">
+    Runs on your computer. Nothing leaves this document.<br>
+    <span class="tag">Doherty Staffing Solutions &nbsp;·&nbsp; The Employment Experts</span>
+  </div>
+</div>
+
+<script>
+// Load the converter logic fresh on every open (timestamp defeats caching),
+// so improvements go live without touching the manifest or clearing caches.
+(function(){var s=document.createElement('script');s.src='app.js?t='+Date.now();document.body.appendChild(s);})();
+</script>
+</body>
+</html>
