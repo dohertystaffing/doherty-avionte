@@ -106,43 +106,70 @@ var BR   = function(){ return '<div ' + S_DIV + '><br ' + S_BR + '></div>'; };
 var HR   = function(){ return '<hr ' + S_HR + '>'; };
 var HEAD = function(t){ return '<div ' + S_DIV + '><strong ' + S_STRONG + '>' + t + '</strong></div>'; };
 
-function fieldValue(text, label){
-  var t = norm(text);
-  var re = new RegExp('^' + label + '\\s*:?\\s*', 'i');
-  if(re.test(t)){ return t.replace(re,'').trim(); }
+/* ---- mapping layer: alternate labels/headings recruiters actually use map to our fields ---- */
+/* Field labels. Multi-word synonyms are listed before shorter ones so "Pay Rate" wins over "Pay". */
+var FIELD_LABELS = {
+  location:     ['location','work location','job location','city/state','city, state','city'],
+  compensation: ['compensation','pay rate','pay range','rate of pay','hourly rate','starting pay','starting wage','pay','wages','wage','salary'],
+  schedule:     ['work schedule','schedule','hours/shift','hours','shift times','shift','shifts'],
+  jobType:      ['employment type','job type','position type']
+};
+/* Section headings. First match by "line starts with" wins. */
+var HEAD_SYN = {
+  about: ['about the opportunity','about the role','about the position','about this role','about'],
+  do:    ["what you'll do","what you will do",'responsibilities','key responsibilities','job duties','duties','essential duties','essential job functions','essential functions',"what you'll be doing",'day-to-day responsibilities'],
+  bring: ["what you need to bring","what you'll bring","what you will bring",'requirements','requirements & qualifications','qualifications','required qualifications','minimum qualifications','what we require',"what we're looking for"],
+  ready: ['ready to apply','how to apply','to apply']
+};
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+/* Strip a known label prefix (with optional : - – —) and return the value, or null. */
+function fieldValue(text, labels){
+  var t = norm(text), i, re, val;
+  for(i=0;i<labels.length;i++){
+    re = new RegExp('^' + escRe(labels[i]) + '\\s*[:\\-–—]?\\s+', 'i');
+    if(re.test(t)){ val = t.replace(re,'').trim(); if(val){ return val; } }
+  }
   return null;
 }
 function isHeading(text, key){
-  var t = lower(text);
-  if(key==='about')  return t.indexOf('about the opportunity')===0;
+  var t = lower(text), syn, i;
   if(key==='apply')  return t.indexOf('apply now')===0;
-  if(key==='do')     return /^what you('?ll| will)? do\b/.test(t);
-  if(key==='bring')  return /^what you('?ll| will)? (need to bring|bring)\b/.test(t) || t.indexOf('what you need to bring')===0;
   if(key==='why')    return t.indexOf('why you')===0 && t.indexOf('doherty')>-1;
-  if(key==='ready')  return t.indexOf('ready to apply')===0;
   if(key==='footer') return t.indexOf('doherty staffing solutions offers')===0;
-  if(key==='jobtype')return t.indexOf('job type')===0;
+  syn = HEAD_SYN[key];
+  if(!syn){ return false; }
+  for(i=0;i<syn.length;i++){ if(t.indexOf(syn[i])===0){ return true; } }
   return false;
 }
+/* separator lines (rows of underscores/dashes/pipes) carry no content */
+function isSeparator(t){ return /^[_\-–—|\s]{3,}$/.test(t); }
 
 /* blocks: [{text, isList}] from the open Word document */
 function parseBlocks(blocks){
   var d = { jobTitle:'', location:'', compensation:'', schedule:'', jobType:'', about:[], doBullets:[], bringBullets:[], ready:[], warnings:[] };
-  var state = 'header', i, b, t, v;
+  var state = 'header', i, b, t, v, titleFallback = '';
   for(i=0;i<blocks.length;i++){
     b = blocks[i];
     t = norm(b.text);
-    if(t===''){ continue; }
+    if(t==='' || isSeparator(t)){ continue; }
+
+    // real bulleted list items feed the section we're in
     if(b.isList){
       if(state==='do'){ d.doBullets.push(esc(t)); }
       else if(state==='bring'){ d.bringBullets.push(esc(t)); }
       continue;
     }
-    if(!d.jobTitle && (v=fieldValue(t,'Job Title'))!==null){ d.jobTitle=v; continue; }
-    if(!d.location && (v=fieldValue(t,'Location'))!==null){ d.location=v; continue; }
-    if(!d.compensation && (v=fieldValue(t,'Compensation'))!==null){ d.compensation=v; continue; }
-    if(!d.schedule && (v=fieldValue(t,'Schedule'))!==null){ d.schedule=v; continue; }
-    if(!d.jobType && (v=fieldValue(t,'Job Type'))!==null){ d.jobType=v; state='header'; continue; }
+
+    // labelled fields are only expected in the header region (before any section)
+    if(state==='header'){
+      if(!d.jobTitle && (v=fieldValue(t,['job title','position title']))!==null){ d.jobTitle=v; continue; }
+      if(!d.location && (v=fieldValue(t,FIELD_LABELS.location))!==null){ d.location=v; continue; }
+      if(!d.compensation && (v=fieldValue(t,FIELD_LABELS.compensation))!==null){ d.compensation=v; continue; }
+      if(!d.schedule && (v=fieldValue(t,FIELD_LABELS.schedule))!==null){ d.schedule=v; continue; }
+      if(!d.jobType && (v=fieldValue(t,FIELD_LABELS.jobType))!==null){ d.jobType=v; continue; }
+    }
+
+    // section boundaries (checked in every state so we can transition)
     if(isHeading(t,'about')){ state='about'; continue; }
     if(isHeading(t,'apply')){ if(state==='about'){ state='postabout'; } continue; }
     if(isHeading(t,'do')){ state='do'; continue; }
@@ -150,10 +177,17 @@ function parseBlocks(blocks){
     if(isHeading(t,'why')){ state='why'; continue; }
     if(isHeading(t,'ready')){ state='ready'; continue; }
     if(isHeading(t,'footer')){ state='footer'; continue; }
-    // body content
-    if(state==='about'){ d.about.push(esc(t)); }
+
+    // body content: in a duties/requirements section, plain paragraphs count as bullets too
+    if(state==='do'){ d.doBullets.push(esc(t)); }
+    else if(state==='bring'){ d.bringBullets.push(esc(t)); }
+    else if(state==='about'){ d.about.push(esc(t)); }
     else if(state==='ready'){ d.ready.push(esc(t)); }
+    else if(state==='header' && !titleFallback){ titleFallback = t; }  // unlabelled first line = job title
   }
+  // if no explicit "Job Title:" label, use the first plain line at the top
+  if(!d.jobTitle && titleFallback){ d.jobTitle = titleFallback; }
+
   if(!d.jobTitle) d.warnings.push('Job Title');
   if(!d.location) d.warnings.push('Location');
   if(!d.compensation) d.warnings.push('Compensation');
