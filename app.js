@@ -125,8 +125,8 @@ function parseBlocks(blocks){
 }
 
 function buildList(items){
+  if(!items.length){ return ''; }   // no lone empty bullet
   var out = '<ul ' + S_UL + '>', i;
-  if(!items.length){ items = ['&nbsp;']; }
   for(i=0;i<items.length;i++){ out += '<li ' + S_DIV + '>' + items[i] + '</li>'; }
   return out + '</ul>';
 }
@@ -148,6 +148,7 @@ function build(d){
   for(var a=0;a<d.about.length;a++){ p.push(DIV(d.about[a])); }
   p.push(APPLY_LINE); p.push(HR());
   p.push(HEAD('What You&#39;ll Do as a ' + jt + ':')); p.push(buildList(d.doBullets));
+  p.push(BR());   // space between the two list sections
   p.push(HEAD('What You Need to Bring to the ' + jt + ' Role:')); p.push(buildList(d.bringBullets));
   p.push(HR());
   p.push(HEAD('Why You&#39;ll Like Working with Doherty Staffing Solutions')); p.push(BR()); p.push(DIV(WHY_PARA));
