@@ -33,10 +33,16 @@ var FIELD_LABELS = {
 /* Section headings. First match by "line starts with" wins. */
 var HEAD_SYN = {
   about: ['about the opportunity','about the role','about the position','about this role','about'],
-  do:    ["what you'll do","what you will do",'responsibilities','key responsibilities','job duties','duties',"what you'll be doing",'day-to-day responsibilities'],
-  bring: ["what you need to bring","what you'll bring","what you will bring",'requirements','requirements & qualifications','qualifications','required qualifications','minimum qualifications','what we require',"what we're looking for"],
-  ready: ['ready to apply','how to apply','to apply']
+  do:    ["what you'll do","what you will do",'responsibilities','key responsibilities','position responsibilities','job duties','duties','essential duties','essential duties and responsibilities','essential duties  responsibilities','duties and responsibilities','essential functions of the position',"what you'll be doing",'day-to-day responsibilities'],
+  bring: ["what you need to bring","what you'll bring","what you will bring",'requirements','requirements & qualifications','qualifications','required qualifications','minimum qualifications','education','education and/or experience','education and experience','experience','language skills','mathematical skills','math skills','reasoning ability','skills','knowledge, skills',"what we're looking for",'what we require'],
+  ready: ['ready to apply','how to apply','to apply'],
+  /* corporate-JD boilerplate: whole sections to DROP (ignore heading + its content) */
+  drop:  ['i understand i have','summary','supervisory responsibilit','certificates','certificate,','physical demands','work environment','environment','department','reports to','flsa','prepared by','prepared date','revised by','revised date','disclaimer']
 };
+/* legalese/boilerplate body lines to skip even inside a kept section */
+function isBoilerplate(t){
+  return /reasonable accommodations may be made|to perform this job successfully|are representative of those|representative of the knowledge|characteristics described here|demands described here|environment characteristics described|other duties may be assigned|this job has no/i.test(t);
+}
 function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
 /* Strip a known label prefix (label may be followed by :, -, or underscore fill-ins) and return the value. */
 function fieldValue(text, labels){
@@ -102,8 +108,10 @@ function parseBlocks(blocks){
     if(isHeading(t,'why')){ state='why'; continue; }
     if(isHeading(t,'ready')){ state='ready'; continue; }
     if(isHeading(t,'footer')){ state='footer'; continue; }
+    if(isHeading(t,'drop')){ state='drop'; continue; }   // boilerplate section -> ignore until next real section
 
     // body content: in a duties/requirements section, plain paragraphs count as bullets too
+    if(isBoilerplate(t)){ continue; }   // skip legalese lines even inside a kept section
     if(state==='do'){ d.doBullets.push(esc(t)); }
     else if(state==='bring'){ d.bringBullets.push(esc(t)); }
     else if(state==='about'){ d.about.push(esc(t)); }
