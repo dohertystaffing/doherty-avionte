@@ -128,7 +128,6 @@ function parseBlocks(blocks){
   if(!d.doBullets.length) d.warnings.push('"What You’ll Do" bullets');
   if(!d.bringBullets.length) d.warnings.push('"What You Need to Bring" bullets');
   if(!d.about.length) d.warnings.push('About text');
-  if(!d.ready.length) d.warnings.push('Ready-to-Apply text');
   return d;
 }
 
@@ -162,7 +161,7 @@ function build(d){
   p.push(HEAD('Why You&#39;ll Like Working with Doherty Staffing Solutions')); p.push(BR()); p.push(DIV(WHY_PARA));
   p.push(HR());
   p.push(HEAD('Ready to Apply?')); p.push(BR());
-  if(d.ready.length){ for(var r=0;r<d.ready.length;r++){ p.push(DIV(d.ready[r])); } } else { p.push(DIV('&nbsp;')); }
+  p.push(DIV('Click “Apply Now” to complete our quick, mobile-friendly application. If you have questions about the ' + jt + ' job, please contact our [Branch] job office directly at [Phone number].'));
   p.push(HR());
   p.push('<div ' + S_DIV + '><em ' + S_DIV + '>' + FOOTER_PARA + '</em></div>');
   p.push('</div></div>');
